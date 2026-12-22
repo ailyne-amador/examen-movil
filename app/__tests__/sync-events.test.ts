@@ -5,6 +5,7 @@ import {
   getLocalEvent,
   initializeEventDatabase,
   listLocalEvents,
+  queueLocalEventDeletion,
   replaceSyncedEventsFromServer,
   type NewLocalEvent,
   type RemoteEvent,
@@ -191,5 +192,72 @@ describe('sincronización local de eventos', () => {
     expect(await getLocalEvent(database, 'user-b', otherUser.id)).toMatchObject({
       title: 'Otra cuenta',
     });
+  });
+
+  it('elimina del teléfono un evento pendiente que nunca se intentó enviar', async () => {
+    const pending = localEvent('event-never-sent', 'user-a', 'Solo local');
+    await createLocalEvent(database, pending);
+
+    expect(await queueLocalEventDeletion(database, 'user-a', pending.id)).toBe('removed');
+    expect(await getLocalEvent(database, 'user-a', pending.id)).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('reintenta la eliminación de un pendiente ya enviado', async () => {
+    const pending = localEvent('event-delete-retry', 'user-a', 'Borrar');
+    await createLocalEvent(database, pending);
+    await database.runAsync(
+      'UPDATE events SET sync_attempted = 1 WHERE id = ? AND user_id = ?',
+      pending.id,
+      'user-a',
+    );
+    expect(await queueLocalEventDeletion(database, 'user-a', pending.id)).toBe('queued');
+    request
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce([]);
+
+    const first = await syncLocalEvents(database, api, 'user-a');
+    const queued = await database.getFirstAsync<{ sync_status: string }>(
+      'SELECT sync_status FROM events WHERE id = ?',
+      pending.id,
+    );
+    expect(first.retryable).toBe(true);
+    expect(queued?.sync_status).toBe('deleted');
+
+    const second = await syncLocalEvents(database, api, 'user-a');
+    expect(second.retryable).toBe(false);
+    expect(request).toHaveBeenNthCalledWith(1, `/events/${pending.id}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+    expect(request).toHaveBeenNthCalledWith(2, `/events/${pending.id}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+    expect(await getLocalEvent(database, 'user-a', pending.id)).toBeNull();
+  });
+
+  it('considera confirmado un DELETE remoto que responde 404', async () => {
+    const pending = localEvent('event-delete-404', 'user-a', 'Ya eliminado');
+    await createLocalEvent(database, pending);
+    await database.runAsync(
+      'UPDATE events SET sync_attempted = 1 WHERE id = ? AND user_id = ?',
+      pending.id,
+      'user-a',
+    );
+    expect(await queueLocalEventDeletion(database, 'user-a', pending.id)).toBe('queued');
+    request
+      .mockRejectedValueOnce(new ApiError(404, 'NOT_FOUND', 'No encontrado.'))
+      .mockResolvedValueOnce([]);
+
+    const result = await syncLocalEvents(database, api, 'user-a');
+
+    expect(result).toMatchObject({ failed: 0, retryable: false });
+    expect(request).toHaveBeenNthCalledWith(1, `/events/${pending.id}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+    expect(await getLocalEvent(database, 'user-a', pending.id)).toBeNull();
   });
 });

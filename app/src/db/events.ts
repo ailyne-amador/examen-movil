@@ -137,6 +137,38 @@ export async function listLocalEvents(
   );
 }
 
+type EditableEvent = Pick<
+  RemoteEvent,
+  'title' | 'description' | 'address' | 'latitude' | 'longitude' | 'placeId'
+>;
+
+export async function updateLocalEvent(
+  database: SQLiteDatabase,
+  userId: string,
+  id: string,
+  event: EditableEvent,
+  updatedAt: string,
+  syncStatus: 'pending' | 'synced',
+): Promise<void> {
+  const result = await database.runAsync(
+    `UPDATE events SET
+      title = ?, description = ?, address = ?, latitude = ?, longitude = ?, place_id = ?,
+      updated_at = ?, sync_status = ?, sync_error = NULL
+    WHERE id = ? AND user_id = ? AND sync_status IN ('pending', 'error', 'synced')`,
+    event.title,
+    event.description,
+    event.address,
+    event.latitude,
+    event.longitude,
+    event.placeId,
+    updatedAt,
+    syncStatus,
+    id,
+    userId,
+  );
+  if (result.changes === 0) throw new Error('El evento ya no está disponible.');
+}
+
 export async function listPendingLocalEvents(
   database: SQLiteDatabase,
   userId: string,
@@ -291,4 +323,55 @@ export async function deleteSyncedLocalEvents(
     "DELETE FROM events WHERE user_id = ? AND sync_status = 'synced'",
     userId,
   );
+}
+
+export async function queueLocalEventDeletion(
+  database: SQLiteDatabase,
+  userId: string,
+  id: string,
+): Promise<'removed' | 'queued' | null> {
+  const removed = await database.runAsync(
+    `DELETE FROM events
+    WHERE id = ? AND user_id = ? AND sync_status IN ('pending', 'error')
+      AND sync_attempted = 0`,
+    id,
+    userId,
+  );
+  if (removed.changes > 0) return 'removed';
+
+  const queued = await database.runAsync(
+    `UPDATE events SET sync_status = 'deleted', sync_error = NULL
+    WHERE id = ? AND user_id = ? AND sync_status IN ('pending', 'error')
+      AND sync_attempted = 1`,
+    id,
+    userId,
+  );
+  return queued.changes > 0 ? 'queued' : null;
+}
+
+export async function listDeletedLocalEvents(
+  database: SQLiteDatabase,
+  userId: string,
+): Promise<Array<Pick<LocalEvent, 'id'>>> {
+  return database.getAllAsync<Pick<LocalEvent, 'id'>>(
+    `SELECT id FROM events
+    WHERE user_id = ? AND sync_status = 'deleted'
+    ORDER BY created_at ASC`,
+    userId,
+  );
+}
+
+export async function removeLocalEvent(
+  database: SQLiteDatabase,
+  userId: string,
+  id: string,
+  syncStatus: 'deleted' | 'synced',
+): Promise<boolean> {
+  const result = await database.runAsync(
+    'DELETE FROM events WHERE id = ? AND user_id = ? AND sync_status = ?',
+    id,
+    userId,
+    syncStatus,
+  );
+  return result.changes > 0;
 }

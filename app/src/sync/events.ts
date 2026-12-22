@@ -2,9 +2,11 @@ import { ApiError, type ApiClient } from '../api/client';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import {
   beginLocalEventSync,
+  listDeletedLocalEvents,
   listPendingLocalEvents,
   markLocalEventSyncFailure,
   markLocalEventSynced,
+  removeLocalEvent,
   replaceSyncedEventsFromServer,
   type LocalEvent,
   type RemoteEvent,
@@ -53,7 +55,32 @@ export async function syncLocalEvents(
   let stopBeforeDownload = false;
   let message: string | null = null;
 
-  const pendingEvents = await listPendingLocalEvents(database, userId);
+  const deletedEvents = await listDeletedLocalEvents(database, userId);
+  for (const event of deletedEvents) {
+    try {
+      await api.request<void>(`/events/${encodeURIComponent(event.id)}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 404)) {
+        retryable = isRetryable(error);
+        failed += 1;
+        message = errorMessage(error);
+        if (error instanceof ApiError && error.status === 401) {
+          stopBeforeDownload = true;
+          break;
+        }
+        if (retryable) break;
+        continue;
+      }
+    }
+    await removeLocalEvent(database, userId, event.id, 'deleted');
+  }
+
+  const pendingEvents = retryable || stopBeforeDownload
+    ? []
+    : await listPendingLocalEvents(database, userId);
   const attemptedIds = new Set(pendingEvents.map(({ id }) => id));
   for (const event of pendingEvents) {
     if (!(await beginLocalEventSync(database, userId, event))) {
