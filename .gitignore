@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+coverage/
+dist/
+*.log
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+plan.md
+SKILL.md
