@@ -4,6 +4,7 @@ coverage/
 dist/
 *.log
 *.tsbuildinfo
+api/src/generated/prisma/
 
 .env
 .env.*
