@@ -17,6 +17,7 @@ import { createLocalEvent } from '../../../src/db/events';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { useNetworkStatus } from '../../../src/network/NetworkStatusProvider';
 import { useEventSync } from '../../../src/sync/EventSyncProvider';
+import { colors, fonts } from '../../../src/theme/tokens';
 
 export default function NewEventScreen() {
   const database = useSQLiteContext();
@@ -61,13 +62,29 @@ export default function NewEventScreen() {
             accessibilityLabel="Volver a eventos"
             accessibilityHint="Regresa a la lista de eventos."
             onPress={() => router.back()}
-            style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed ? styles.backButtonPressed : null,
+            ]}
           >
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={styles.backChevron}
+            >
+              ‹
+            </Text>
             <Text style={styles.backText}>Volver a eventos</Text>
           </Pressable>
+
           <Text accessibilityRole="header" style={styles.heading}>
             Nuevo evento
           </Text>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.titleBar}
+          />
           <Text style={styles.intro}>
             Se guardará en este teléfono. La dirección requiere conexión a internet.
           </Text>
@@ -79,12 +96,48 @@ export default function NewEventScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#f5f7fb' },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
   flex: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 24 },
-  backButton: { justifyContent: 'center', minHeight: 44, alignSelf: 'flex-start' },
-  backText: { color: '#174ea6', fontSize: 15, fontWeight: '700' },
-  heading: { color: '#13243a', fontSize: 30, fontWeight: '700', marginTop: 8 },
-  intro: { color: '#43536a', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 24 },
-  pressed: { opacity: 0.82 },
+  content: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 20 },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    minHeight: 48,
+    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    gap: 6,
+  },
+  backButtonPressed: { backgroundColor: colors.accentSoft },
+  backChevron: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 24,
+    lineHeight: 26,
+  },
+  backText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+  },
+  heading: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 31,
+    lineHeight: 39,
+    marginTop: 24,
+  },
+  titleBar: { width: 52, height: 6, backgroundColor: colors.signal, marginTop: 10 },
+  intro: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 24,
+    marginTop: 16,
+    marginBottom: 28,
+  },
 });

@@ -33,6 +33,7 @@ import {
 } from '../../../src/components/AddressAutocomplete';
 import { useNetworkStatus } from '../../../src/network/NetworkStatusProvider';
 import { useEventSync } from '../../../src/sync/EventSyncProvider';
+import { colors, fonts } from '../../../src/theme/tokens';
 
 interface EventDraft {
   title: string;
@@ -80,6 +81,19 @@ function hasChanges(event: LocalEvent, draft: EventDraft): boolean {
     draft.title.trim() !== event.title ||
     (draft.description.trim() || null) !== event.description ||
     addressChanged
+  );
+}
+
+function EditBadge() {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.editBadge}
+    >
+      <View style={styles.pencilBody} />
+      <View style={styles.pencilBase} />
+    </View>
   );
 }
 
@@ -415,15 +429,25 @@ export default function EventDetailScreen() {
             accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
             disabled={saving || deleting}
             onPress={attemptBack}
-            style={({ pressed }) => [styles.backButton, pressed ? styles.pressed : null]}
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed && !saving && !deleting ? styles.backButtonPressed : null,
+            ]}
           >
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={styles.backChevron}
+            >
+              ‹
+            </Text>
             <Text style={styles.backText}>Volver a eventos</Text>
           </Pressable>
 
           {loading ? (
             <View style={styles.stateBlock}>
-              <ActivityIndicator accessibilityLabel="Cargando evento" color="#174ea6" />
-              <Text accessibilityRole="progressbar" style={styles.bodyText}>
+              <ActivityIndicator accessibilityLabel="Cargando evento" color={colors.accent} size="large" />
+              <Text accessibilityRole="progressbar" style={styles.stateText}>
                 Cargando evento…
               </Text>
             </View>
@@ -438,13 +462,16 @@ export default function EventDetailScreen() {
                 accessibilityState={{ busy: loading, disabled: loading }}
                 disabled={loading}
                 onPress={() => setRetryKey((key) => key + 1)}
-                style={({ pressed }) => [styles.secondaryButton, pressed ? styles.pressed : null]}
+                style={({ pressed }) => [
+                  styles.outlineButton,
+                  pressed ? styles.outlinePressed : null,
+                ]}
               >
-                <Text style={styles.secondaryText}>Reintentar</Text>
+                <Text style={styles.outlineButtonText}>Reintentar</Text>
               </Pressable>
             </View>
           ) : !event || !draft ? (
-            <Text accessibilityRole="alert" style={styles.errorText}>
+            <Text accessibilityRole="alert" style={styles.errorBanner}>
               Evento no encontrado.
             </Text>
           ) : (
@@ -477,19 +504,19 @@ export default function EventDetailScreen() {
                   accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
                   disabled={saving || deleting}
                   onPress={() => setEditingTitle(true)}
-                  style={({ pressed }) => [styles.editableLine, pressed ? styles.pressed : null]}
+                  style={({ pressed }) => [
+                    styles.editableLine,
+                    styles.titleLine,
+                    pressed ? styles.outlinePressed : null,
+                  ]}
                 >
-                  <Text accessibilityRole="header" style={styles.heading}>{event.title}</Text>
-                  <Text
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={styles.pencil}
-                  >
-                    ✎
-                  </Text>
+                  <Text accessibilityRole="header" style={styles.inlineHeading}>{event.title}</Text>
+                  <EditBadge />
                 </Pressable>
               ) : (
-                <Text accessibilityRole="header" style={styles.heading}>{event.title}</Text>
+                <View style={styles.staticTitleRow}>
+                  <Text accessibilityRole="header" style={[styles.heading, styles.staticHeading]}>{event.title}</Text>
+                </View>
               )}
               {titleError ? (
                 <Text accessibilityRole="alert" style={styles.fieldError}>
@@ -501,7 +528,7 @@ export default function EventDetailScreen() {
                 <Text style={styles.status}>Error de sincronización</Text>
               ) : null}
               {event.syncError ? (
-                <Text accessibilityRole="alert" style={styles.errorText}>{event.syncError}</Text>
+                <Text accessibilityRole="alert" style={styles.errorBanner}>{event.syncError}</Text>
               ) : null}
               {isOnline === false ? (
                 <Text accessibilityLiveRegion="polite" style={styles.offlineNotice}>
@@ -515,126 +542,155 @@ export default function EventDetailScreen() {
                 </Text>
               ) : null}
 
-              <Text accessibilityRole="header" style={styles.label}>Descripción</Text>
-              {editingDescription ? (
-                <TextInput
-                  accessibilityLabel="Descripción del evento"
-                  accessibilityHint="Opcional, hasta 2000 caracteres."
-                  accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
-                  autoCapitalize="sentences"
-                  autoComplete={Platform.OS === 'ios' ? undefined : 'off'}
-                  autoCorrect
-                  editable={!saving && !deleting}
-                  keyboardType="default"
-                  maxLength={2000}
-                  multiline
-                  onChangeText={(value) => updateDraft({ description: value })}
-                  returnKeyType="default"
-                  style={[styles.input, styles.descriptionInput]}
-                  textAlignVertical="top"
-                  textContentType={Platform.OS === 'ios' ? 'none' : undefined}
-                  value={draft.description}
-                />
-              ) : canEdit ? (
-                <Pressable
-                  accessible
-                  accessibilityRole="button"
-                  accessibilityLabel={draft.description.trim()
-                    ? 'Toca para editar la descripción'
-                    : 'Añadir descripción'}
-                  accessibilityHint="Abre el campo para cambiar la descripción."
-                  accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
-                  disabled={saving || deleting}
-                  onPress={() => setEditingDescription(true)}
-                  style={({ pressed }) => [styles.editableLine, styles.descriptionLine, pressed ? styles.pressed : null]}
-                >
-                  <Text style={styles.bodyText}>
-                    {draft.description.trim() || 'Añadir descripción'}
-                  </Text>
-                  <Text
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={styles.pencil}
-                  >
-                    ✎
-                  </Text>
-                </Pressable>
-              ) : (
-                <Text style={styles.bodyText}>{event.description || 'Sin descripción.'}</Text>
-              )}
-
-              <Text accessibilityRole="header" style={styles.label}>Dirección</Text>
-              {editingAddress ? (
-                <View>
-                  <AddressAutocomplete
-                    api={api}
-                    error={addressError ?? undefined}
-                    isOnline={isOnline}
-                    onQueryChange={(value) => updateDraft({
-                      addressQuery: value,
-                      addressSelection: null,
-                    })}
-                    onSelectionChange={(selection) => updateDraft({
-                      addressSelection: selection,
-                    })}
-                    query={draft.addressQuery}
-                    selected={draft.addressSelection}
+              <View style={styles.section}>
+                <Text accessibilityRole="header" style={styles.label}>Descripción</Text>
+                {editingDescription ? (
+                  <TextInput
+                    accessibilityLabel="Descripción del evento"
+                    accessibilityHint="Opcional, hasta 2000 caracteres."
+                    accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
+                    autoCapitalize="sentences"
+                    autoComplete={Platform.OS === 'ios' ? undefined : 'off'}
+                    autoCorrect
+                    autoFocus
+                    editable={!saving && !deleting}
+                    keyboardType="default"
+                    maxLength={2000}
+                    multiline
+                    onChangeText={(value) => updateDraft({ description: value })}
+                    placeholderTextColor={colors.muted}
+                    returnKeyType="default"
+                    style={[styles.input, styles.descriptionInput]}
+                    textAlignVertical="top"
+                    textContentType={Platform.OS === 'ios' ? 'none' : undefined}
+                    value={draft.description}
                   />
+                ) : canEdit ? (
                   <Pressable
                     accessible
                     accessibilityRole="button"
-                    accessibilityLabel="Cancelar edición de dirección"
-                    accessibilityHint="Recupera la dirección guardada."
+                    accessibilityLabel={draft.description.trim()
+                      ? 'Toca para editar la descripción'
+                      : 'Añadir descripción'}
+                    accessibilityHint="Abre el campo para cambiar la descripción."
                     accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
                     disabled={saving || deleting}
-                    onPress={cancelAddressEdit}
-                    style={({ pressed }) => [styles.secondaryButton, styles.cancelAddressButton, pressed ? styles.pressed : null]}
+                    onPress={() => setEditingDescription(true)}
+                    style={({ pressed }) => [
+                      styles.editableLine,
+                      styles.descriptionLine,
+                      pressed ? styles.outlinePressed : null,
+                    ]}
                   >
-                    <Text style={styles.secondaryText}>Cancelar</Text>
+                    <Text
+                      style={[
+                        styles.bodyText,
+                        styles.descriptionText,
+                        !draft.description.trim() ? styles.placeholderActionText : null,
+                      ]}
+                    >
+                      {draft.description.trim() || 'Añadir descripción'}
+                    </Text>
+                    <EditBadge />
                   </Pressable>
-                </View>
-              ) : (
-                <>
-                  <Text style={styles.bodyText}>{event.address || 'Sin dirección.'}</Text>
-                  {canEdit ? (
-                    <Pressable
-                      accessible
-                      accessibilityRole="button"
-                      accessibilityLabel={event.address ? 'Editar dirección' : 'Añadir dirección'}
-                      accessibilityHint="Busca y elige una sugerencia de dirección."
-                      accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
-                      disabled={saving || deleting}
-                      onPress={() => {
-                        setEditingAddress(true);
-                        setAddressError(null);
-                      }}
-                      style={({ pressed }) => [styles.secondaryButton, styles.inlineButton, pressed ? styles.pressed : null]}
-                    >
-                      <Text style={styles.secondaryText}>
-                        {event.address ? 'Editar dirección' : 'Añadir dirección'}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                  {event.address && event.latitude !== null && event.longitude !== null ? (
-                    <Pressable
-                      accessible
-                      accessibilityRole="button"
-                      accessibilityLabel="Ver ubicación en el mapa"
-                      accessibilityHint="Abre la aplicación de mapas con las coordenadas guardadas."
-                      accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
-                      disabled={saving || deleting}
-                      onPress={() => void openMap()}
-                      style={({ pressed }) => [styles.secondaryButton, styles.inlineButton, pressed ? styles.pressed : null]}
-                    >
-                      <Text style={styles.secondaryText}>Ver en mapa</Text>
-                    </Pressable>
-                  ) : null}
-                </>
-              )}
+                ) : (
+                  <Text style={[styles.bodyText, styles.staticBodyText]}>
+                    {event.description || 'Sin descripción.'}
+                  </Text>
+                )}
+              </View>
 
-              {mapError ? (
-                <Text accessibilityRole="alert" style={styles.errorText}>{mapError}</Text>
-              ) : null}
+              <View style={styles.section}>
+                <Text accessibilityRole="header" style={styles.label}>Dirección</Text>
+                {editingAddress ? (
+                  <View style={styles.addressEditor}>
+                    <AddressAutocomplete
+                      api={api}
+                      error={addressError ?? undefined}
+                      isOnline={isOnline}
+                      onQueryChange={(value) => updateDraft({
+                        addressQuery: value,
+                        addressSelection: null,
+                      })}
+                      onSelectionChange={(selection) => updateDraft({
+                        addressSelection: selection,
+                      })}
+                      query={draft.addressQuery}
+                      selected={draft.addressSelection}
+                    />
+                    <Pressable
+                      accessible
+                      accessibilityRole="button"
+                      accessibilityLabel="Cancelar edición de dirección"
+                      accessibilityHint="Recupera la dirección guardada."
+                      accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
+                      disabled={saving || deleting}
+                      onPress={cancelAddressEdit}
+                      style={({ pressed }) => [
+                        styles.neutralButton,
+                        pressed ? styles.neutralPressed : null,
+                      ]}
+                    >
+                      <Text style={styles.neutralButtonText}>Cancelar</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <>
+                    <Text style={[styles.bodyText, styles.staticBodyText]}>
+                      {event.address || 'Sin dirección.'}
+                    </Text>
+                    {canEdit || (event.address && event.latitude !== null && event.longitude !== null) ? (
+                      <View style={styles.addressActions}>
+                        {canEdit ? (
+                          <Pressable
+                            accessible
+                            accessibilityRole="button"
+                            accessibilityLabel={event.address ? 'Editar dirección' : 'Añadir dirección'}
+                            accessibilityHint="Busca y elige una sugerencia de dirección."
+                            accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
+                            disabled={saving || deleting}
+                            onPress={() => {
+                              setEditingAddress(true);
+                              setAddressError(null);
+                            }}
+                            style={({ pressed }) => [
+                              styles.outlineButton,
+                              styles.flexButton,
+                              pressed ? styles.outlinePressed : null,
+                            ]}
+                          >
+                            <Text style={styles.outlineButtonText}>
+                              {event.address ? 'Editar dirección' : 'Añadir dirección'}
+                            </Text>
+                          </Pressable>
+                        ) : null}
+                        {event.address && event.latitude !== null && event.longitude !== null ? (
+                          <Pressable
+                            accessible
+                            accessibilityRole="button"
+                            accessibilityLabel="Ver ubicación en el mapa"
+                            accessibilityHint="Abre la aplicación de mapas con las coordenadas guardadas."
+                            accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
+                            disabled={saving || deleting}
+                            onPress={() => void openMap()}
+                            style={({ pressed }) => [
+                              styles.softButton,
+                              styles.flexButton,
+                              pressed ? styles.softButtonPressed : null,
+                            ]}
+                          >
+                            <Text style={styles.softButtonText}>Ver en mapa</Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </>
+                )}
+
+                {mapError ? (
+                  <Text accessibilityRole="alert" style={styles.errorBanner}>{mapError}</Text>
+                ) : null}
+              </View>
 
               {hasUnsavedChanges && canEdit ? (
                 <Pressable
@@ -651,7 +707,12 @@ export default function EventDetailScreen() {
                     saving ? styles.disabledButton : null,
                   ]}
                 >
-                  <Text style={styles.primaryButtonText}>
+                  <Text
+                    style={[
+                      styles.primaryButtonText,
+                      saving ? styles.disabledButtonText : null,
+                    ]}
+                  >
                     {saving ? 'Guardando…' : 'Guardar cambios'}
                   </Text>
                 </Pressable>
@@ -663,28 +724,37 @@ export default function EventDetailScreen() {
                 </Text>
               ) : null}
 
-              <Text accessibilityRole="header" style={styles.label}>Creado</Text>
-              <Text style={styles.bodyText}>{new Date(event.createdAt).toLocaleString()}</Text>
+              <View style={styles.metaBlock}>
+                <Text accessibilityRole="header" style={styles.metaLabel}>Creado</Text>
+                <Text style={styles.metaValue}>{new Date(event.createdAt).toLocaleString()}</Text>
+              </View>
 
               {canEdit ? (
-                <Pressable
-                  accessible
-                  accessibilityRole="button"
-                  accessibilityLabel={deleting ? 'Eliminando evento' : 'Eliminar evento'}
-                  accessibilityHint="Solicita confirmación antes de eliminar este evento."
-                  accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
-                  disabled={saving || deleting}
-                  onPress={confirmDelete}
-                  style={({ pressed }) => [
-                    styles.deleteButton,
-                    pressed && !deleting ? styles.pressed : null,
-                    deleting ? styles.disabledButton : null,
-                  ]}
-                >
-                  <Text style={styles.deleteButtonText}>
-                    {deleting ? 'Eliminando…' : 'Eliminar evento'}
-                  </Text>
-                </Pressable>
+                <View style={styles.dangerZone}>
+                  <Pressable
+                    accessible
+                    accessibilityRole="button"
+                    accessibilityLabel={deleting ? 'Eliminando evento' : 'Eliminar evento'}
+                    accessibilityHint="Solicita confirmación antes de eliminar este evento."
+                    accessibilityState={{ disabled: saving || deleting, busy: saving || deleting }}
+                    disabled={saving || deleting}
+                    onPress={confirmDelete}
+                    style={({ pressed }) => [
+                      styles.deleteButton,
+                      pressed && !deleting ? styles.deleteButtonPressed : null,
+                      deleting ? styles.disabledDeleteButton : null,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.deleteButtonText,
+                        deleting ? styles.disabledButtonText : null,
+                      ]}
+                    >
+                      {deleting ? 'Eliminando…' : 'Eliminar evento'}
+                    </Text>
+                  </Pressable>
+                </View>
               ) : null}
             </View>
           )}
@@ -695,83 +765,317 @@ export default function EventDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#f5f7fb' },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
   flex: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 24 },
-  backButton: { justifyContent: 'center', minHeight: 44, alignSelf: 'flex-start' },
-  backText: { color: '#174ea6', fontSize: 15, fontWeight: '700' },
-  heading: { color: '#13243a', fontSize: 30, fontWeight: '700', marginTop: 16 },
-  titleInput: { minHeight: 56, borderBottomColor: '#174ea6', borderBottomWidth: 2, paddingVertical: 4 },
-  status: { color: '#174ea6', fontSize: 15, fontWeight: '700', marginTop: 10 },
-  label: { color: '#13243a', fontSize: 18, fontWeight: '700', marginTop: 26 },
-  bodyText: { color: '#43536a', fontSize: 16, lineHeight: 24, marginTop: 8 },
-  editableLine: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  descriptionLine: { alignItems: 'flex-start', paddingVertical: 4 },
-  pencil: { color: '#174ea6', fontSize: 18, fontWeight: '700' },
-  input: {
-    minHeight: 48,
-    borderColor: '#68778b',
-    borderWidth: 1,
-    borderRadius: 8,
-    backgroundColor: '#fff',
-    color: '#13243a',
-    fontSize: 16,
-    paddingHorizontal: 12,
-  },
-  descriptionInput: { minHeight: 112, paddingTop: 12 },
-  stateBlock: { marginTop: 28, gap: 12 },
-  errorText: { color: '#8a1717', fontSize: 16, lineHeight: 24, marginTop: 16 },
-  fieldError: { color: '#8a1717', fontSize: 14, marginTop: 6 },
-  errorBanner: {
-    color: '#8a1717',
-    backgroundColor: '#fff0f0',
-    borderRadius: 8,
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 16,
-    padding: 12,
-  },
-  offlineNotice: {
-    color: '#13243a',
-    backgroundColor: '#e5e9ef',
-    borderRadius: 8,
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 20,
-    padding: 12,
-  },
-  secondaryButton: {
+  content: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 20, paddingBottom: 32 },
+  backButton: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    alignSelf: 'flex-start',
     minHeight: 48,
-    borderColor: '#174ea6',
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
+    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    gap: 6,
   },
-  inlineButton: { alignSelf: 'flex-start', marginTop: 10 },
-  cancelAddressButton: { alignSelf: 'flex-start', marginTop: 8 },
-  secondaryText: { color: '#174ea6', fontSize: 16, fontWeight: '700' },
+  backButtonPressed: { backgroundColor: colors.accentSoft },
+  backChevron: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 24,
+    lineHeight: 26,
+  },
+  backText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+  },
+  heading: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 38,
+  },
+  staticTitleRow: { marginTop: 22 },
+  staticHeading: { marginTop: 0 },
+  inlineHeading: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 26,
+    lineHeight: 34,
+    flex: 1,
+  },
+  titleInput: {
+    minHeight: 62,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    fontSize: 24,
+    lineHeight: 32,
+    marginTop: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  editableLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 56,
+    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  titleLine: { marginTop: 22 },
+  descriptionLine: { alignItems: 'flex-start' },
+  editBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    flexShrink: 0,
+  },
+  pencilBody: {
+    position: 'absolute',
+    top: 9,
+    left: 11,
+    width: 13,
+    height: 4,
+    borderRadius: 1,
+    backgroundColor: colors.accent,
+    transform: [{ rotate: '-45deg' }],
+  },
+  pencilBase: {
+    position: 'absolute',
+    bottom: 7,
+    left: 8,
+    width: 18,
+    height: 2.5,
+    borderRadius: 1,
+    backgroundColor: colors.accent,
+  },
+  status: {
+    color: colors.danger,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    marginTop: 14,
+  },
+  section: {
+    borderTopColor: colors.divider,
+    borderTopWidth: 1.5,
+    marginTop: 28,
+    paddingTop: 20,
+  },
+  label: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 19,
+    marginBottom: 12,
+  },
+  bodyText: {
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    lineHeight: 25,
+  },
+  descriptionText: { flex: 1 },
+  staticBodyText: { marginTop: 2 },
+  placeholderActionText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+  },
+  input: {
+    minHeight: 52,
+    borderColor: colors.border,
+    borderWidth: 2,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    lineHeight: 24,
+    paddingHorizontal: 14,
+  },
+  descriptionInput: { minHeight: 128, paddingTop: 12 },
+  stateBlock: { marginTop: 32, gap: 16, alignItems: 'flex-start' },
+  stateText: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    lineHeight: 24,
+  },
+  errorText: {
+    color: colors.danger,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  fieldError: {
+    color: colors.danger,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 8,
+  },
+  errorBanner: {
+    color: colors.danger,
+    backgroundColor: colors.dangerSoft,
+    borderLeftColor: colors.danger,
+    borderLeftWidth: 5,
+    borderRadius: 6,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+    marginTop: 16,
+    padding: 14,
+  },
+  offlineNotice: {
+    color: colors.ink,
+    backgroundColor: colors.signalSoft,
+    borderLeftColor: colors.ink,
+    borderLeftWidth: 5,
+    borderRadius: 6,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+    marginTop: 20,
+    padding: 14,
+  },
+  addressEditor: { marginTop: 4 },
+  addressActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 14,
+  },
+  flexButton: { flexGrow: 1, flexShrink: 1 },
+  outlineButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    minHeight: 52,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  outlineButtonText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  outlinePressed: { backgroundColor: colors.accentSoft },
+  softButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 12,
+    backgroundColor: colors.accentSoft,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  softButtonPressed: { backgroundColor: '#BFDCCF' },
+  softButtonText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  neutralButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+    minHeight: 52,
+    borderColor: colors.border,
+    borderWidth: 2,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  neutralPressed: { backgroundColor: colors.disabledBg },
+  neutralButtonText: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    textAlign: 'center',
+  },
   primaryButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#174ea6',
-    marginTop: 24,
-    paddingHorizontal: 16,
+    minHeight: 60,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+    marginTop: 28,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  primaryButtonText: {
+    color: colors.onAccent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  metaBlock: {
+    borderTopColor: colors.divider,
+    borderTopWidth: 1.5,
+    marginTop: 32,
+    paddingTop: 20,
+    gap: 6,
+  },
+  metaLabel: {
+    color: colors.muted,
+    fontFamily: fonts.bodyBold,
+    fontSize: 15,
+  },
+  metaValue: {
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  dangerZone: {
+    borderTopColor: colors.divider,
+    borderTopWidth: 1.5,
+    marginTop: 28,
+    paddingTop: 24,
+  },
   deleteButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#8a1717',
-    marginTop: 28,
-    paddingHorizontal: 16,
+    minHeight: 56,
+    borderColor: colors.danger,
+    borderWidth: 2,
+    borderRadius: 14,
+    backgroundColor: colors.dangerSoft,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  deleteButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  disabledButton: { backgroundColor: '#536780' },
-  pressed: { opacity: 0.82 },
+  deleteButtonPressed: { backgroundColor: '#F2D2CE' },
+  deleteButtonText: {
+    color: colors.danger,
+    fontFamily: fonts.bodyBold,
+    fontSize: 17,
+    textAlign: 'center',
+  },
+  disabledButton: { backgroundColor: colors.disabledBg },
+  disabledDeleteButton: { backgroundColor: colors.disabledBg, borderColor: colors.border },
+  disabledButtonText: { color: colors.muted },
+  pressed: { opacity: 0.86 },
 });

@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { ApiError, type ApiClient } from '../api/client';
+import { colors, fonts } from '../theme/tokens';
 
 export interface AddressSuggestion {
   address: string;
@@ -144,8 +145,9 @@ export function AddressAutocomplete({
         maxLength={200}
         onChangeText={changeQuery}
         placeholder="Busca una dirección"
+        placeholderTextColor={colors.muted}
         returnKeyType="done"
-        style={[styles.input, isOnline !== true ? styles.disabledInput : null]}
+        style={[styles.input, fieldDisabled ? styles.disabledInput : null]}
         textContentType={Platform.OS === 'ios' ? 'none' : undefined}
         value={query}
       />
@@ -197,7 +199,7 @@ export function AddressAutocomplete({
       ) : null}
 
       {isOnline === true && status === 'results' ? (
-        <View>
+        <View style={styles.suggestionsBox}>
           {suggestions.map((suggestion) => (
             <Pressable
               key={suggestion.placeId}
@@ -207,7 +209,7 @@ export function AddressAutocomplete({
               onPress={() => selectSuggestion(suggestion)}
               style={({ pressed }) => [
                 styles.suggestion,
-                pressed ? styles.pressed : null,
+                pressed ? styles.suggestionPressed : null,
               ]}
             >
               <Text style={styles.suggestionText}>{suggestion.address}</Text>
@@ -227,34 +229,78 @@ export function AddressAutocomplete({
 
 const styles = StyleSheet.create({
   input: {
-    minHeight: 48,
-    borderColor: '#68778b',
-    borderWidth: 1,
-    borderRadius: 8,
-    backgroundColor: '#fff',
-    color: '#13243a',
-    fontSize: 16,
-    paddingHorizontal: 12,
+    minHeight: 56,
+    borderColor: colors.border,
+    borderWidth: 2,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    paddingHorizontal: 16,
   },
-  disabledInput: { backgroundColor: '#e5e9ef' },
-  helper: { color: '#43536a', fontSize: 14, marginTop: 8 },
-  fieldError: { color: '#8a1717', fontSize: 14, marginTop: 6 },
+  disabledInput: { backgroundColor: colors.disabledBg, color: colors.muted },
+  helper: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 8,
+  },
+  fieldError: {
+    color: colors.danger,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 8,
+  },
+  suggestionsBox: {
+    marginTop: 10,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
   suggestion: {
-    minHeight: 48,
+    minHeight: 52,
     justifyContent: 'center',
-    borderBottomColor: '#c4ccd7',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderBottomColor: colors.divider,
+    borderBottomWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  suggestionText: { color: '#13243a', fontSize: 16 },
-  attribution: { color: '#43536a', fontSize: 12, marginTop: 8 },
+  suggestionPressed: { backgroundColor: colors.accentSoft },
+  suggestionText: {
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  attribution: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 10,
+  },
   retryButton: {
     alignSelf: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: 8,
+    minHeight: 48,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    marginTop: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
   },
-  retryText: { color: '#174ea6', fontSize: 15, fontWeight: '700' },
-  pressed: { opacity: 0.82 },
+  retryText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 15,
+  },
+  pressed: { opacity: 0.86 },
 });

@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { validateCredentials, type CredentialErrors } from '../auth/validation';
+import { colors, fonts } from '../theme/tokens';
 
 type AuthFormMode = 'login' | 'register';
 
@@ -94,176 +95,190 @@ export function AuthForm({ mode }: { mode: AuthFormMode }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <Text accessibilityRole="header" style={styles.heading}>
-            {isLogin ? 'Iniciar sesión' : 'Crear cuenta'}
-          </Text>
-          <Text style={styles.intro}>
-            {isLogin
-              ? 'Ingresa con tu correo y contraseña.'
-              : 'Regístrate para empezar a gestionar tus eventos.'}
-          </Text>
-
-          {restoreError && isLogin ? (
-            <Text
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={styles.errorBanner}
-            >
-              {restoreError}
+          <View style={styles.masthead}>
+            <Text accessibilityRole="header" style={styles.heading}>
+              {isLogin ? 'Iniciar sesión' : 'Crear cuenta'}
             </Text>
-          ) : null}
-
-          {registrationComplete ? (
-            <Text
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={styles.successBanner}
-            >
-              Cuenta creada. Ya puedes iniciar sesión.
+            <Text style={styles.intro}>
+              {isLogin
+                ? 'Ingresa con tu correo y contraseña.'
+                : 'Regístrate para empezar a gestionar tus eventos.'}
             </Text>
-          ) : null}
+          </View>
 
-          <Text nativeID="email-label" style={styles.label}>
-            Correo electrónico
-          </Text>
-          <TextInput
-            accessibilityLabel="Correo electrónico"
-            accessibilityHint="Escribe el correo de tu cuenta."
-            accessibilityState={{ disabled: submitting }}
-            autoCapitalize="none"
-            autoComplete="email"
-            autoCorrect={false}
-            editable={!submitting}
-            keyboardType="email-address"
-            maxLength={254}
-            onChangeText={(value) => {
-              setEmail(value);
-              setFieldErrors((current) => ({ ...current, email: undefined }));
-              setFormError(null);
-            }}
-            onSubmitEditing={() => passwordInput.current?.focus()}
-            placeholder="nombre@ejemplo.com"
-            returnKeyType="next"
-            style={styles.input}
-            textContentType="emailAddress"
-            value={email}
-          />
-          {fieldErrors.email ? (
-            <Text
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={styles.fieldError}
-            >
-              {fieldErrors.email}
-            </Text>
-          ) : null}
-
-          <Text nativeID="password-label" style={[styles.label, styles.passwordLabel]}>
-            Contraseña
-          </Text>
-          <TextInput
-            ref={passwordInput}
-            accessibilityLabel="Contraseña"
-            accessibilityHint={
-              isLogin
-                ? 'Escribe la contraseña de tu cuenta.'
-                : 'Usa entre 8 y 128 caracteres.'
-            }
-            accessibilityState={{ disabled: submitting }}
-            autoCapitalize="none"
-            autoComplete={isLogin ? 'current-password' : 'new-password'}
-            editable={!submitting}
-            maxLength={128}
-            onChangeText={(value) => {
-              setPassword(value);
-              setFieldErrors((current) => ({ ...current, password: undefined }));
-              setFormError(null);
-            }}
-            onSubmitEditing={() => void submit()}
-            placeholder={isLogin ? 'Tu contraseña' : 'Mínimo 8 caracteres'}
-            returnKeyType="done"
-            secureTextEntry
-            style={styles.input}
-            textContentType={isLogin ? 'password' : 'newPassword'}
-            value={password}
-          />
-          {fieldErrors.password ? (
-            <Text
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={styles.fieldError}
-            >
-              {fieldErrors.password}
-            </Text>
-          ) : null}
-
-          {formError ? (
-            <Text
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={styles.errorBanner}
-            >
-              {formError}
-            </Text>
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              submitting
-                ? isLogin
-                  ? 'Iniciando sesión'
-                  : 'Creando cuenta'
-                : isLogin
-                  ? 'Iniciar sesión'
-                  : 'Crear cuenta'
-            }
-            accessibilityHint={
-              isLogin
-                ? 'Envía tus credenciales para abrir tu cuenta.'
-                : 'Crea una cuenta con el correo y la contraseña indicados.'
-            }
-            accessibilityState={{ disabled: submitting, busy: submitting }}
-            disabled={submitting}
-            onPress={() => void submit()}
-            style={({ pressed }) => [
-              styles.primaryButton,
-              pressed && !submitting ? styles.pressed : null,
-              submitting ? styles.disabledButton : null,
-            ]}
-          >
-            <Text style={styles.primaryButtonText}>
-              {submitting
-                ? 'Espera…'
-                : isLogin
-                  ? 'Iniciar sesión'
-                  : 'Crear cuenta'}
-            </Text>
-          </Pressable>
-
-          <View style={styles.linkRow}>
-            <Text style={styles.linkPrompt}>
-              {isLogin ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}
-            </Text>
-            <Link href={isLogin ? '/(auth)/register' : '/(auth)/login'} asChild>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={isLogin ? 'Crear cuenta' : 'Iniciar sesión'}
-                accessibilityHint={
-                  isLogin
-                    ? 'Abre el formulario de registro.'
-                    : 'Abre el formulario de inicio de sesión.'
-                }
-                style={styles.textLink}
+          <View style={styles.form}>
+            {restoreError && isLogin ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={styles.errorBanner}
               >
-                <Text style={styles.linkText}>
-                  {isLogin ? 'Regístrate' : 'Inicia sesión'}
-                </Text>
-              </Pressable>
-            </Link>
+                {restoreError}
+              </Text>
+            ) : null}
+
+            {registrationComplete ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={styles.successBanner}
+              >
+                Cuenta creada. Ya puedes iniciar sesión.
+              </Text>
+            ) : null}
+
+            <Text nativeID="email-label" style={styles.label}>
+              Correo electrónico
+            </Text>
+            <TextInput
+              accessibilityLabel="Correo electrónico"
+              accessibilityHint="Escribe el correo de tu cuenta."
+              accessibilityState={{ disabled: submitting }}
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              editable={!submitting}
+              keyboardType="email-address"
+              maxLength={254}
+              onChangeText={(value) => {
+                setEmail(value);
+                setFieldErrors((current) => ({ ...current, email: undefined }));
+                setFormError(null);
+              }}
+              onSubmitEditing={() => passwordInput.current?.focus()}
+              placeholder="nombre@ejemplo.com"
+              placeholderTextColor={colors.muted}
+              returnKeyType="next"
+              style={styles.input}
+              textContentType="emailAddress"
+              value={email}
+            />
+            {fieldErrors.email ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={styles.fieldError}
+              >
+                {fieldErrors.email}
+              </Text>
+            ) : null}
+
+            <Text nativeID="password-label" style={[styles.label, styles.spacedLabel]}>
+              Contraseña
+            </Text>
+            <TextInput
+              ref={passwordInput}
+              accessibilityLabel="Contraseña"
+              accessibilityHint={
+                isLogin
+                  ? 'Escribe la contraseña de tu cuenta.'
+                  : 'Usa entre 8 y 128 caracteres.'
+              }
+              accessibilityState={{ disabled: submitting }}
+              autoCapitalize="none"
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              editable={!submitting}
+              maxLength={128}
+              onChangeText={(value) => {
+                setPassword(value);
+                setFieldErrors((current) => ({ ...current, password: undefined }));
+                setFormError(null);
+              }}
+              onSubmitEditing={() => void submit()}
+              placeholder={isLogin ? 'Tu contraseña' : 'Mínimo 8 caracteres'}
+              placeholderTextColor={colors.muted}
+              returnKeyType="done"
+              secureTextEntry
+              style={styles.input}
+              textContentType={isLogin ? 'password' : 'newPassword'}
+              value={password}
+            />
+            {fieldErrors.password ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={styles.fieldError}
+              >
+                {fieldErrors.password}
+              </Text>
+            ) : null}
+
+            {formError ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={[styles.errorBanner, styles.formErrorBanner]}
+              >
+                {formError}
+              </Text>
+            ) : null}
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                submitting
+                  ? isLogin
+                    ? 'Iniciando sesión'
+                    : 'Creando cuenta'
+                  : isLogin
+                    ? 'Iniciar sesión'
+                    : 'Crear cuenta'
+              }
+              accessibilityHint={
+                isLogin
+                  ? 'Envía tus credenciales para abrir tu cuenta.'
+                  : 'Crea una cuenta con el correo y la contraseña indicados.'
+              }
+              accessibilityState={{ disabled: submitting, busy: submitting }}
+              disabled={submitting}
+              onPress={() => void submit()}
+              style={({ pressed }) => [
+                styles.primaryButton,
+                pressed && !submitting ? styles.pressed : null,
+                submitting ? styles.disabledButton : null,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.primaryButtonText,
+                  submitting ? styles.disabledButtonText : null,
+                ]}
+              >
+                {submitting
+                  ? 'Espera…'
+                  : isLogin
+                    ? 'Iniciar sesión'
+                    : 'Crear cuenta'}
+              </Text>
+            </Pressable>
+
+            <View style={styles.switchBlock}>
+              <Text style={styles.linkPrompt}>
+                {isLogin ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}
+              </Text>
+              <Link href={isLogin ? '/(auth)/register' : '/(auth)/login'} asChild>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={isLogin ? 'Crear cuenta' : 'Iniciar sesión'}
+                  accessibilityHint={
+                    isLogin
+                      ? 'Abre el formulario de registro.'
+                      : 'Abre el formulario de inicio de sesión.'
+                  }
+                  style={({ pressed }) => [
+                    styles.switchButton,
+                    pressed ? styles.pressed : null,
+                  ]}
+                >
+                  <Text style={styles.linkText}>
+                    {isLogin ? 'Regístrate' : 'Inicia sesión'}
+                  </Text>
+                </Pressable>
+              </Link>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -272,66 +287,122 @@ export function AuthForm({ mode }: { mode: AuthFormMode }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#f5f7fb' },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
   flex: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
+  scrollContent: { flexGrow: 1 },
+  masthead: {
+    backgroundColor: colors.ink,
     paddingHorizontal: 24,
-    paddingVertical: 32,
+    paddingTop: 32,
+    paddingBottom: 32,
+    borderBottomColor: colors.signal,
+    borderBottomWidth: 6,
   },
-  heading: { color: '#13243a', fontSize: 30, fontWeight: '700' },
-  intro: { color: '#43536a', fontSize: 16, marginTop: 8, marginBottom: 28 },
-  label: { color: '#13243a', fontSize: 16, fontWeight: '600', marginBottom: 8 },
-  passwordLabel: { marginTop: 20 },
-  input: {
-    minHeight: 50,
-    borderColor: '#68778b',
-    borderWidth: 1,
-    borderRadius: 10,
-    backgroundColor: '#fff',
-    color: '#13243a',
+  heading: {
+    color: colors.paper,
+    fontFamily: fonts.display,
+    fontSize: 31,
+    lineHeight: 39,
+  },
+  intro: {
+    color: colors.accentSoft,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    lineHeight: 25,
+    marginTop: 12,
+  },
+  form: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 32 },
+  label: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
     fontSize: 16,
-    paddingHorizontal: 14,
+    marginBottom: 8,
   },
-  fieldError: { color: '#a61b1b', fontSize: 14, marginTop: 6 },
+  spacedLabel: { marginTop: 24 },
+  input: {
+    minHeight: 56,
+    borderColor: colors.border,
+    borderWidth: 2,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    paddingHorizontal: 16,
+  },
+  fieldError: {
+    color: colors.danger,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 8,
+  },
   errorBanner: {
-    color: '#8a1717',
-    backgroundColor: '#fff0f0',
-    borderRadius: 8,
-    fontSize: 15,
-    marginBottom: 16,
-    padding: 12,
+    color: colors.danger,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+    backgroundColor: colors.dangerSoft,
+    borderLeftColor: colors.danger,
+    borderLeftWidth: 5,
+    borderRadius: 6,
+    marginBottom: 20,
+    padding: 14,
   },
+  formErrorBanner: { marginTop: 20, marginBottom: 0 },
   successBanner: {
-    color: '#14532d',
-    backgroundColor: '#e9f8ef',
-    borderRadius: 8,
-    fontSize: 15,
-    marginBottom: 16,
-    padding: 12,
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    lineHeight: 23,
+    backgroundColor: colors.accentSoft,
+    borderLeftColor: colors.accent,
+    borderLeftWidth: 5,
+    borderRadius: 6,
+    marginBottom: 20,
+    padding: 14,
   },
   primaryButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#174ea6',
-    marginTop: 24,
-    paddingHorizontal: 16,
+    minHeight: 60,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+    marginTop: 28,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  pressed: { opacity: 0.82 },
-  disabledButton: { backgroundColor: '#536780' },
-  linkRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  primaryButtonText: {
+    color: colors.onAccent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  pressed: { opacity: 0.86 },
+  disabledButton: { backgroundColor: colors.disabledBg },
+  disabledButtonText: { color: colors.muted },
+  switchBlock: { marginTop: 32, gap: 12 },
+  linkPrompt: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  switchButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 22,
-    minHeight: 44,
+    minHeight: 56,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
-  linkPrompt: { color: '#43536a', fontSize: 15 },
-  textLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
-  linkText: { color: '#174ea6', fontSize: 15, fontWeight: '700' },
+  linkText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 17,
+    textAlign: 'center',
+  },
 });

@@ -14,6 +14,7 @@ import {
   AddressAutocomplete,
   type AddressSuggestion,
 } from './AddressAutocomplete';
+import { colors, fonts } from '../theme/tokens';
 
 export interface EventDraft {
   title: string;
@@ -97,6 +98,7 @@ export function EventForm({ api, isOnline, onSave }: EventFormProps) {
         }}
         onSubmitEditing={() => descriptionInput.current?.focus()}
         placeholder="Ej. Taller de cerámica"
+        placeholderTextColor={colors.muted}
         returnKeyType="next"
         style={styles.input}
         textContentType={Platform.OS === 'ios' ? 'none' : undefined}
@@ -129,6 +131,7 @@ export function EventForm({ api, isOnline, onSave }: EventFormProps) {
         multiline
         onChangeText={setDescription}
         placeholder="Añade información útil"
+        placeholderTextColor={colors.muted}
         returnKeyType="default"
         style={[styles.input, styles.descriptionInput]}
         textAlignVertical="top"
@@ -162,60 +165,95 @@ export function EventForm({ api, isOnline, onSave }: EventFormProps) {
         </Text>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={saving ? 'Guardando evento' : 'Guardar evento'}
-        accessibilityHint="Guarda el evento en este teléfono."
-        accessibilityState={{ disabled: saving, busy: saving }}
-        disabled={saving}
-        onPress={() => void submit()}
-        style={({ pressed }) => [
-          styles.saveButton,
-          pressed && !saving ? styles.pressed : null,
-          saving ? styles.disabledButton : null,
-        ]}
-      >
-        <Text style={styles.saveButtonText}>
-          {saving ? 'Guardando…' : 'Guardar evento'}
-        </Text>
-      </Pressable>
+      <View style={styles.saveArea}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={saving ? 'Guardando evento' : 'Guardar evento'}
+          accessibilityHint="Guarda el evento en este teléfono."
+          accessibilityState={{ disabled: saving, busy: saving }}
+          disabled={saving}
+          onPress={() => void submit()}
+          style={({ pressed }) => [
+            styles.saveButton,
+            pressed && !saving ? styles.pressed : null,
+            saving ? styles.disabledButton : null,
+          ]}
+        >
+          <Text
+            style={[
+              styles.saveButtonText,
+              saving ? styles.disabledButtonText : null,
+            ]}
+          >
+            {saving ? 'Guardando…' : 'Guardar evento'}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { color: '#13243a', fontSize: 16, fontWeight: '600', marginBottom: 8 },
-  spacedLabel: { marginTop: 20 },
-  input: {
-    minHeight: 48,
-    borderColor: '#68778b',
-    borderWidth: 1,
-    borderRadius: 8,
-    backgroundColor: '#fff',
-    color: '#13243a',
+  label: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
     fontSize: 16,
-    paddingHorizontal: 12,
+    marginBottom: 8,
   },
-  descriptionInput: { minHeight: 112, paddingTop: 12 },
-  fieldError: { color: '#8a1717', fontSize: 14, marginTop: 6 },
-  errorBanner: {
-    color: '#8a1717',
-    backgroundColor: '#fff0f0',
-    borderRadius: 8,
+  spacedLabel: { marginTop: 24 },
+  input: {
+    minHeight: 56,
+    borderColor: colors.border,
+    borderWidth: 2,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    paddingHorizontal: 16,
+  },
+  descriptionInput: { minHeight: 128, paddingTop: 14 },
+  fieldError: {
+    color: colors.danger,
+    fontFamily: fonts.body,
     fontSize: 15,
-    marginTop: 16,
-    padding: 12,
+    lineHeight: 21,
+    marginTop: 8,
+  },
+  errorBanner: {
+    color: colors.danger,
+    backgroundColor: colors.dangerSoft,
+    borderLeftColor: colors.danger,
+    borderLeftWidth: 5,
+    borderRadius: 6,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+    marginTop: 20,
+    padding: 14,
+  },
+  saveArea: {
+    borderTopColor: colors.divider,
+    borderTopWidth: 1,
+    marginTop: 32,
+    paddingTop: 20,
   },
   saveButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#174ea6',
-    marginTop: 24,
-    paddingHorizontal: 16,
+    minHeight: 60,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  saveButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  disabledButton: { backgroundColor: '#536780' },
-  pressed: { opacity: 0.82 },
+  saveButtonText: {
+    color: colors.onAccent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  disabledButton: { backgroundColor: colors.disabledBg },
+  disabledButtonText: { color: colors.muted },
+  pressed: { opacity: 0.86 },
 });

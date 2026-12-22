@@ -20,6 +20,7 @@ import {
 } from '../../src/db/events';
 import { useEventSync } from '../../src/sync/EventSyncProvider';
 import { useNetworkStatus } from '../../src/network/NetworkStatusProvider';
+import { colors, fonts } from '../../src/theme/tokens';
 
 export default function HomeScreen() {
   const database = useSQLiteContext();
@@ -125,29 +126,56 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.utilityRow}>
+          <Text style={styles.email}>{session?.user.email}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={loggingOut ? 'Cerrando sesión' : 'Cerrar sesión'}
+            accessibilityHint="Borra los tokens guardados en este dispositivo."
+            accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
+            disabled={loggingOut}
+            onPress={() => void handleLogout()}
+            style={({ pressed }) => [
+              styles.logoutButton,
+              pressed && !loggingOut ? styles.pressedSoft : null,
+              loggingOut ? styles.disabledButton : null,
+            ]}
+          >
+            <Text
+              style={[
+                styles.logoutButtonText,
+                loggingOut ? styles.disabledButtonText : null,
+              ]}
+            >
+              {loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
+            </Text>
+          </Pressable>
+        </View>
+
+        {logoutError ? (
+          <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={styles.errorBanner}
+          >
+            {logoutError}
+          </Text>
+        ) : null}
+
         <Text accessibilityRole="header" style={styles.heading}>
           Tus eventos
         </Text>
-        <Text style={styles.email}>{session?.user.email}</Text>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.titleBar}
+        />
 
         {isOnline === false ? (
           <Text accessibilityLiveRegion="polite" style={styles.offlineNotice}>
             Sin conexión. Puedes ver y crear eventos; las direcciones requieren internet.
           </Text>
         ) : null}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Crear evento"
-          accessibilityHint="Abre el formulario para guardar un evento en este teléfono."
-          onPress={() => router.push('/(app)/events/new')}
-          style={({ pressed }) => [styles.createButton, pressed ? styles.pressed : null]}
-        >
-          <View style={styles.createButtonContent}>
-            <Text accessibilityElementsHidden style={styles.createButtonPlus}>+</Text>
-            <Text style={styles.createButtonText}>Crear evento</Text>
-          </View>
-        </Pressable>
 
         {syncError ? (
           <Text
@@ -161,7 +189,7 @@ export default function HomeScreen() {
 
         {loading ? (
           <View style={styles.stateBlock}>
-            <ActivityIndicator accessibilityLabel="Cargando eventos" color="#174ea6" />
+            <ActivityIndicator accessibilityLabel="Cargando eventos" color={colors.accent} size="large" />
             <Text accessibilityRole="progressbar" style={styles.stateText}>
               Cargando eventos…
             </Text>
@@ -178,7 +206,10 @@ export default function HomeScreen() {
               accessibilityState={{ disabled: loading, busy: loading }}
               disabled={loading}
               onPress={() => setReloadKey((key) => key + 1)}
-              style={({ pressed }) => [styles.secondaryButton, pressed ? styles.pressed : null]}
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                pressed ? styles.pressedSoft : null,
+              ]}
             >
               <Text style={styles.secondaryButtonText}>Reintentar</Text>
             </Pressable>
@@ -206,146 +237,266 @@ export default function HomeScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Abrir evento: ${event.title}${hasSyncError ? '. Error de sincronización' : ''}.`}
                     accessibilityHint="Abre el detalle del evento."
-                    style={({ pressed }) => [styles.eventRow, pressed ? styles.pressed : null]}
+                    style={({ pressed }) => [
+                      styles.eventRow,
+                      hasSyncError ? styles.eventRowError : null,
+                      pressed ? styles.eventRowPressed : null,
+                    ]}
                   >
-                    <Text style={styles.eventTitle}>{event.title}</Text>
-                    {hasSyncError ? (
-                      <Text style={styles.errorStatus}>Error de sincronización</Text>
-                    ) : null}
-                    {event.syncError ? (
-                      <Text style={styles.eventDetail}>{event.syncError}</Text>
-                    ) : null}
-                    {event.description ? (
-                      <Text style={styles.eventDetail}>{event.description}</Text>
-                    ) : null}
-                    {event.address ? (
-                      <Text style={styles.eventDetail}>{event.address}</Text>
-                    ) : null}
+                    <View style={styles.eventRowBody}>
+                      <Text style={styles.eventTitle}>{event.title}</Text>
+                      {hasSyncError ? (
+                        <Text style={styles.errorStatus}>Error de sincronización</Text>
+                      ) : null}
+                      {event.syncError ? (
+                        <Text style={styles.eventErrorDetail}>{event.syncError}</Text>
+                      ) : null}
+                      {event.description ? (
+                        <Text style={styles.eventDetail}>{event.description}</Text>
+                      ) : null}
+                      {event.address ? (
+                        <Text style={styles.eventAddress}>{event.address}</Text>
+                      ) : null}
+                    </View>
+                    <Text
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      style={styles.chevron}
+                    >
+                      ›
+                    </Text>
                   </Pressable>
                 </Link>
               );
             })}
           </View>
         )}
+      </ScrollView>
 
-        {logoutError ? (
-          <Text
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={styles.errorBanner}
-          >
-            {logoutError}
-          </Text>
-        ) : null}
-
+      <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={loggingOut ? 'Cerrando sesión' : 'Cerrar sesión'}
-          accessibilityHint="Borra los tokens guardados en este dispositivo."
-          accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
-          disabled={loggingOut}
-          onPress={() => void handleLogout()}
+          accessibilityLabel="Crear evento"
+          accessibilityHint="Abre el formulario para guardar un evento en este teléfono."
+          onPress={() => router.push('/(app)/events/new')}
           style={({ pressed }) => [
-            styles.logoutButton,
-            pressed && !loggingOut ? styles.pressed : null,
-            loggingOut ? styles.disabledLogout : null,
+            styles.createButton,
+            pressed ? styles.createButtonPressed : null,
           ]}
         >
-          <Text style={styles.logoutButtonText}>
-            {loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
-          </Text>
+          <View style={styles.createButtonContent}>
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={styles.createButtonPlus}
+            >
+              +
+            </Text>
+            <Text style={styles.createButtonText}>Crear evento</Text>
+          </View>
         </Pressable>
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#f5f7fb' },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 28 },
-  heading: { color: '#13243a', fontSize: 28, fontWeight: '700' },
-  email: { color: '#43536a', fontSize: 16, marginTop: 8 },
-  offlineNotice: {
-    color: '#13243a',
-    backgroundColor: '#e5e9ef',
-    borderRadius: 8,
-    fontSize: 15,
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 28 },
+  utilityRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  email: {
+    flex: 1,
+    minWidth: 140,
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 16,
     lineHeight: 22,
-    marginTop: 20,
-    padding: 12,
-  },
-  createButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 64,
-    borderColor: '#13243a',
-    borderWidth: 3,
-    borderRadius: 14,
-    backgroundColor: '#f2b84b',
-    elevation: 7,
-    marginTop: 24,
-    paddingHorizontal: 20,
-    shadowColor: '#13243a',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.32,
-    shadowRadius: 6,
-  },
-  createButtonContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  createButtonPlus: { color: '#13243a', fontSize: 28, fontWeight: '700', lineHeight: 32 },
-  createButtonText: { color: '#13243a', fontSize: 20, fontWeight: '800' },
-  stateBlock: { marginTop: 28, gap: 12 },
-  stateText: { color: '#43536a', fontSize: 16, lineHeight: 24 },
-  errorText: { color: '#8a1717', fontSize: 16, lineHeight: 24 },
-  secondaryButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    borderColor: '#174ea6',
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-  },
-  secondaryButtonText: { color: '#174ea6', fontSize: 16, fontWeight: '700' },
-  emptyState: {
-    borderColor: '#c4ccd7',
-    borderWidth: 1,
-    borderRadius: 12,
-    backgroundColor: '#fff',
-    marginTop: 28,
-    padding: 18,
-    gap: 8,
-  },
-  emptyHeading: { color: '#13243a', fontSize: 20, fontWeight: '700' },
-  eventList: { marginTop: 28, gap: 12 },
-  eventRow: {
-    borderColor: '#c4ccd7',
-    borderWidth: 1,
-    borderRadius: 12,
-    backgroundColor: '#fff',
-    padding: 16,
-    gap: 8,
-  },
-  eventTitle: { color: '#13243a', fontSize: 20, fontWeight: '700' },
-  errorStatus: { color: '#8a1717', fontSize: 14, fontWeight: '700' },
-  eventDetail: { color: '#43536a', fontSize: 15, lineHeight: 22 },
-  errorBanner: {
-    color: '#8a1717',
-    backgroundColor: '#fff0f0',
-    borderRadius: 8,
-    fontSize: 15,
-    marginTop: 16,
-    padding: 12,
   },
   logoutButton: {
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#174ea6',
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  logoutButtonText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  heading: {
+    color: colors.ink,
+    fontFamily: fonts.display,
+    fontSize: 34,
+    lineHeight: 42,
     marginTop: 24,
+  },
+  titleBar: { width: 56, height: 6, backgroundColor: colors.signal, marginTop: 10 },
+  offlineNotice: {
+    color: colors.ink,
+    backgroundColor: colors.signalSoft,
+    borderLeftColor: colors.ink,
+    borderLeftWidth: 5,
+    borderRadius: 6,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+    marginTop: 24,
+    padding: 14,
+  },
+  stateBlock: { marginTop: 32, gap: 16, alignItems: 'flex-start' },
+  stateText: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    lineHeight: 25,
+  },
+  errorText: {
+    color: colors.danger,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  secondaryButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  secondaryButtonText: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+  },
+  emptyState: {
+    borderLeftColor: colors.accent,
+    borderLeftWidth: 6,
+    borderRadius: 6,
+    backgroundColor: colors.accentSoft,
+    marginTop: 32,
+    padding: 20,
+    gap: 10,
+  },
+  emptyHeading: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 21,
+    lineHeight: 28,
+  },
+  eventList: { marginTop: 28, gap: 14 },
+  eventRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderLeftWidth: 6,
+    borderLeftColor: colors.accent,
+    borderRadius: 6,
+    backgroundColor: colors.surface,
+    paddingVertical: 18,
     paddingHorizontal: 16,
   },
-  logoutButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  disabledLogout: { backgroundColor: '#536780' },
-  pressed: { opacity: 0.82 },
+  eventRowError: { borderLeftColor: colors.danger },
+  eventRowPressed: { backgroundColor: colors.accentSoft },
+  eventRowBody: { flex: 1, gap: 6 },
+  eventTitle: {
+    color: colors.ink,
+    fontFamily: fonts.bodyBold,
+    fontSize: 21,
+    lineHeight: 28,
+  },
+  errorStatus: {
+    color: colors.danger,
+    fontFamily: fonts.bodyBold,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  eventErrorDetail: {
+    color: colors.danger,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  eventDetail: {
+    color: colors.ink,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  eventAddress: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  chevron: {
+    color: colors.accent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 30,
+    lineHeight: 34,
+    paddingHorizontal: 2,
+  },
+  errorBanner: {
+    color: colors.danger,
+    backgroundColor: colors.dangerSoft,
+    borderLeftColor: colors.danger,
+    borderLeftWidth: 5,
+    borderRadius: 6,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 23,
+    marginTop: 16,
+    padding: 14,
+  },
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+    backgroundColor: colors.paper,
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 16,
+  },
+  createButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 62,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  createButtonPressed: { backgroundColor: '#08493F' },
+  createButtonContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  createButtonPlus: {
+    color: colors.onAccent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 28,
+    lineHeight: 30,
+  },
+  createButtonText: {
+    color: colors.onAccent,
+    fontFamily: fonts.bodyBold,
+    fontSize: 19,
+    textAlign: 'center',
+  },
+  pressedSoft: { backgroundColor: colors.accentSoft },
+  disabledButton: { backgroundColor: colors.disabledBg, borderColor: colors.border },
+  disabledButtonText: { color: colors.muted },
 });
