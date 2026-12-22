@@ -2,6 +2,7 @@ import express from "express";
 import helmet from "helmet";
 import { errorHandler, notFoundHandler } from "./middlewares/error-handler.js";
 import { authRouter } from "./modules/auth/auth.router.js";
+import { eventsRouter } from "./modules/events/events.router.js";
 
 export const app = express();
 
@@ -14,5 +15,6 @@ app.get("/health", (_request, response) => {
 });
 
 app.use("/auth", authRouter);
+app.use("/events", eventsRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
